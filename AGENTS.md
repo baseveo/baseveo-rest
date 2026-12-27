@@ -36,5 +36,5 @@ Baseveo Go service: REST API over a Postgres schema, run with the caller's role.
 - Imports grouped as stdlib, external, then `github.com/baseveo`.
 - Table-driven unit tests with testify; those in `internal/query` compare the exact SQL and arguments.
 - A new migration is a new `NNNN_name.sql` file; never change a migration that has already shipped.
-- The migration runner (`migrate`), running with the caller's role (`callerrole`), the closest known name to a mistyped one (`suggest`) and Postgres condition names (`pgcondition`) come from `github.com/baseveo/baseveo-go`, vendored in `vendor/`: after a new baseveo-go tag, `go get github.com/baseveo/baseveo-go@<tag> && go mod tidy && go mod vendor`.
+- The migration runner (`migrate`), running with the caller's role (`callerrole`), the closest known name to a mistyped one (`suggest`) and Postgres condition names (`pgcondition`) come from `github.com/baseveo/baseveo-go`, a Go module like the others (`vendor/` is not committed): after a new baseveo-go tag, `go get github.com/baseveo/baseveo-go@<tag> && go mod tidy`.
 - Every route except `GET /healthz` and `GET /readyz` registers on the `api` mux, wrapped by `gatewayauth` (baseveo-go): nothing else on the root mux, otherwise the route accepts identity headers from anyone.
