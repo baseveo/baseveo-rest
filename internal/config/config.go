@@ -30,6 +30,8 @@ type Config struct {
 	Schemas          []string
 	MaxRows          int
 	StatementTimeout time.Duration
+	// MaxConnections bounds the connections requests run on; 0 when it is not set.
+	MaxConnections int32
 }
 
 // Port returns the port the service listens on. It needs no other setting, for the healthcheck
@@ -74,6 +76,14 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 		problems = append(problems, errors.New("STATEMENT_TIMEOUT must be a duration of at least 1ms, such as 10s"))
 	}
 	settings.StatementTimeout = statementTimeout
+
+	if value := valueOr(lookup, "MAX_CONNECTIONS", ""); value != "" {
+		maxConnections, err := strconv.ParseInt(value, 10, 32)
+		if err != nil || maxConnections <= 0 {
+			problems = append(problems, errors.New("MAX_CONNECTIONS must be a positive integer"))
+		}
+		settings.MaxConnections = int32(maxConnections)
+	}
 
 	if len(problems) > 0 {
 		return Config{}, errors.Join(problems...)

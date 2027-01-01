@@ -65,9 +65,9 @@ func run() error {
 	if err := migrateAsOwner(signalContext, settings.OwnerDatabaseURL); err != nil {
 		return err
 	}
-	pool, err := pgxpool.New(signalContext, settings.DatabaseURL)
+	pool, err := requestPool(signalContext, settings)
 	if err != nil {
-		return fmt.Errorf("create database pool: %w", err)
+		return err
 	}
 	defer pool.Close()
 	// Requests run SQL the project writes: a RESET ROLE in it must not reach the owner.
@@ -114,6 +114,36 @@ func run() error {
 	shutdownContext, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 	return server.Shutdown(shutdownContext)
+}
+
+// minimumConnections is the size of the pool on a small server. The default of pgx, 4 up to 4 CPUs,
+// is too little: a request holds its connection for its whole transaction, most of it spent waiting,
+// and a short slowdown was enough for thousands of requests to queue.
+const minimumConnections = 16
+
+// requestPool opens the connections requests run on.
+func requestPool(ctx context.Context, settings config.Config) (*pgxpool.Pool, error) {
+	sized, err := poolConfig(settings)
+	if err != nil {
+		return nil, err
+	}
+	pool, err := pgxpool.NewWithConfig(ctx, sized)
+	if err != nil {
+		return nil, fmt.Errorf("create database pool: %w", err)
+	}
+	return pool, nil
+}
+
+func poolConfig(settings config.Config) (*pgxpool.Config, error) {
+	parsed, err := pgxpool.ParseConfig(settings.DatabaseURL)
+	if err != nil {
+		return nil, fmt.Errorf("parse DATABASE_URL: %w", err)
+	}
+	parsed.MaxConns = max(parsed.MaxConns, minimumConnections)
+	if settings.MaxConnections > 0 {
+		parsed.MaxConns = settings.MaxConnections
+	}
+	return parsed, nil
 }
 
 // migrateAsOwner runs the migrations as the owner of the exposed schemas, then lets that
