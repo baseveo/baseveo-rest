@@ -53,6 +53,7 @@ func TestLoadReportsEveryProblem(t *testing.T) {
 		{name: "empty name in a list", values: map[string]string{"DATABASE_URL": "postgres://x", "DB_SCHEMAS": "public,,api"}, expectedProblem: "empty name"},
 		{name: "schema named twice", values: map[string]string{"DATABASE_URL": "postgres://x", "DB_SCHEMAS": "public, public"}, expectedProblem: `names "public" twice`},
 		{name: "zero max rows", values: map[string]string{"DATABASE_URL": "postgres://x", "MAX_ROWS": "0"}, expectedProblem: "MAX_ROWS must be a positive integer"},
+		{name: "zero connections", values: map[string]string{"DATABASE_URL": "postgres://x", "MAX_CONNECTIONS": "0"}, expectedProblem: "MAX_CONNECTIONS must be a positive integer"},
 		{name: "unparsable timeout", values: map[string]string{"DATABASE_URL": "postgres://x", "STATEMENT_TIMEOUT": "soon"}, expectedProblem: "STATEMENT_TIMEOUT"},
 	}
 
